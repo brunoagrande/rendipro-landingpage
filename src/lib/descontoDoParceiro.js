@@ -29,28 +29,41 @@ export function slugDoParceiroNaUrl(search) {
     }
 }
 
-/** A ficha só vira desconto na landing se está ativa, no prazo, com % e valendo no anual. */
+/** Dia (AAAA-MM-DD) de uma data no horário de Brasília. */
+function diaEmBrasilia(data) {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(data)
+}
+
+/**
+ * A ficha só vira desconto na landing se está ativa, no prazo, com % e valendo no anual.
+ * ⚠ 02/12/2026: o prazo é por DIA em Brasília, igual ao checkout (`parceiro_link_valendo`): a data da ficha quer dizer
+ *   "desligado a partir das 00h desse dia". O admin grava 23:59:59 do dia; comparando a hora exata, a landing mostrava
+ *   o desconto e "até <o dia>" no dia inteiro em que o checkout já dizia "o link não está mais valendo".
+ */
 export function fichaValeNaLanding(ficha, agora = new Date()) {
     if (!ficha || ficha.ativo !== true) return false
     if (ficha.tipo !== 'influencer') return false
     const pct = Number(ficha.desconto_porcentagem)
     if (!Number.isInteger(pct) || pct < 1 || pct > 99) return false
-    if (!ficha.data_expiracao || !(new Date(ficha.data_expiracao) > agora)) return false
+    if (!ficha.data_expiracao) return false
+    const fim = new Date(ficha.data_expiracao)
+    if (Number.isNaN(fim.getTime()) || !(diaEmBrasilia(agora) < diaEmBrasilia(fim))) return false
     const planos = String(ficha.planos_elegiveis ?? '').toLowerCase()
     if (planos && !planos.split(/[,\s]+/).includes('anual')) return false
     return true
 }
 
-/** Último dia em que o desconto vale, no horário de Brasília ("30/11"). */
+/** Último dia em que o desconto vale, no horário de Brasília ("30/11"): o dia ANTES do dia da ficha (ver acima). */
 export function ultimoDiaDoDesconto(dataExpiracao) {
     try {
-        // 1 s antes do fim: uma ficha que acaba às 00:00 vale até o dia anterior.
-        const fim = new Date(new Date(dataExpiracao).getTime() - 1000)
-        return new Intl.DateTimeFormat('pt-BR', {
-            timeZone: 'America/Sao_Paulo',
-            day: '2-digit',
-            month: '2-digit',
-        }).format(fim)
+        const [ano, mes, dia] = diaEmBrasilia(new Date(dataExpiracao)).split('-').map(Number)
+        const ultimo = new Date(Date.UTC(ano, mes - 1, dia - 1, 12))
+        return `${String(ultimo.getUTCDate()).padStart(2, '0')}/${String(ultimo.getUTCMonth() + 1).padStart(2, '0')}`
     } catch {
         return null
     }
@@ -59,7 +72,9 @@ export function ultimoDiaDoDesconto(dataExpiracao) {
 export async function buscarDescontoDoParceiro(slug) {
     if (!slug || !URL_API || !CHAVE_PUBLICA) return null
     try {
-        const campos = 'slug,nome_influencer,desconto_porcentagem,data_expiracao,planos_elegiveis,ativo,tipo'
+        // ⚠ 02/12/2026: `frase_landing` só existe na visão depois da migration 20261202170000 do app. Publicar a landing
+        //   ANTES dela faz a consulta falhar e a landing cair no preço cheio (o desconto segue valendo no app).
+        const campos = 'slug,nome_influencer,desconto_porcentagem,data_expiracao,planos_elegiveis,ativo,tipo,frase_landing'
         const url = `${URL_API}/rest/v1/v_cupons_publico?select=${campos}&tipo=eq.influencer&slug=eq.${encodeURIComponent(slug)}&limit=1`
         const resp = await fetch(url, {
             headers: { apikey: CHAVE_PUBLICA, Authorization: `Bearer ${CHAVE_PUBLICA}` },
@@ -71,6 +86,8 @@ export async function buscarDescontoDoParceiro(slug) {
         return {
             slug: ficha.slug,
             nome_influencer: ficha.nome_influencer,
+            // Frase da faixa escrita na ficha (vazio = o nome). Ver TopBanner.
+            frase: typeof ficha.frase_landing === 'string' && ficha.frase_landing.trim() ? ficha.frase_landing.trim() : null,
             desconto_porcentagem: Number(ficha.desconto_porcentagem),
             desconto_valor_fixo: null,
             data_expiracao: ficha.data_expiracao,
