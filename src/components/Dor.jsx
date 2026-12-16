@@ -16,6 +16,10 @@ export function Dor() {
                 <h2 className="max-w-3xl text-display-md font-extrabold leading-tight tracking-tight text-white sm:text-display-lg">
                     Você não precisa de mais material. Precisa de um plano.
                 </h2>
+                {/* O porquê (Sinek), escolhido pelo fundador em 16/12/2026. Fica na 2ª dobra, nunca no hero. */}
+                <p className="mt-4 max-w-3xl text-body-lg text-white/70">
+                    Uma semana que sai do roteiro não deveria custar a noite refazendo o plano.
+                </p>
                 <ul className="mt-8 grid gap-3 md:grid-cols-2">
                     {dores.map((dor) => (
                         <li

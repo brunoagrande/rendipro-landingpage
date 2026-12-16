@@ -7,13 +7,13 @@ import { ehBlackFriday } from '../data/black-friday'
 import { LINK_WHATSAPP } from '../data/contato'
 
 const itens = [
-    'Sem aula nem apostila: você estuda com as suas.',
+    'Você estuda com o seu material: livro, apostila, curso ou caderno. Aqui não tem aula nem apostila.',
     'Plano do seu edital, dia por dia, até a prova.',
     'Revisão marcada no dia certo.',
     'Até 3 concursos ao mesmo tempo.',
-    '6 PDFs por mês viram questão com gabarito.',
+    'Seus PDFs viram questão com gabarito, até 6 por mês.',
     '50 flashcards por mês, com a foto do caderno. Seus baralhos do Anki também entram.',
-    '6 redações corrigidas por mês.',
+    'Você escreve a redação e recebe a correção, até 6 por mês.',
 ]
 
 export function Pricing() {
