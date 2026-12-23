@@ -15,6 +15,9 @@ export function InfluencerProvider({ children }) {
     const [influencerData, setInfluencerData] = useState(bfInicial)
     const [isLoadingInfluencer, setIsLoadingInfluencer] = useState(() => !bfInicial())
     const [isInvalidOrExpired, setIsInvalidOrExpired] = useState(false)
+    // A prova escolhida na busca do topo, com a hora do toque: o app fica com a última escolha.
+    const [provaEscolhida, setProvaEscolhida] = useState(null)
+    const escolherProva = (prova) => setProvaEscolhida(prova ? { ...prova, em: Date.now() } : null)
 
     useEffect(() => {
         async function fetchInfluencer() {
@@ -135,6 +138,12 @@ export function InfluencerProvider({ children }) {
                 url.searchParams.delete('utm_content')
             }
 
+            // Todo botão de cadastro da página leva a prova escolhida no topo.
+            if (provaEscolhida && url.pathname === '/register' && !url.searchParams.has('edital')) {
+                url.searchParams.set('edital', provaEscolhida.id_edital)
+                url.searchParams.set('edital_em', String(provaEscolhida.em))
+            }
+
             if (typeof window !== 'undefined') {
                 const currentParams = new URLSearchParams(window.location.search)
                 let sessionUtms = {}
@@ -197,7 +206,9 @@ export function InfluencerProvider({ children }) {
             isInvalidOrExpired,
             dismissInvalidModal,
             applyDiscount,
-            getCheckoutUrl
+            getCheckoutUrl,
+            provaEscolhida,
+            escolherProva
         }}>
             {children}
         </InfluencerContext.Provider>

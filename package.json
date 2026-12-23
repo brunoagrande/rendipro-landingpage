@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/update-sitemap.js && vite build",
+    "provas": "node scripts/gerar-provas.mjs",
+    "build": "node scripts/update-sitemap.js && node scripts/gerar-provas.mjs --build && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },

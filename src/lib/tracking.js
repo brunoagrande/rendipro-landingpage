@@ -169,6 +169,14 @@ export function trackRegisterCta({ buttonText, location, plan }) {
     return eventId
 }
 
+/** Busca da prova no topo (23/12/2026): achou ou não achou. O texto digitado não é enviado. */
+export function trackProvaBuscada({ resultado, slug }) {
+    if (typeof window === 'undefined') return
+    if (window.gtag) {
+        window.gtag('event', 'prova_buscada', { resultado, ...(slug && { edital_slug: slug }), ...getUtms() })
+    }
+}
+
 /**
  * Toque no WhatsApp da landing (18/11/2026, cartão do fundador). Evento PRÓPRIO, separado do
  * cta_click: o cta_click mede intenção de cadastro (régua do topo) e não pode misturar com dúvida.

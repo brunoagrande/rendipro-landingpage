@@ -48,18 +48,23 @@ export function StickyMobileCTA() {
                 // dele. Melhor não existir do que existir invisível.
                 const avisoCookieAberto = document.body.dataset.cookieAviso === 'aberto'
 
-                setIsVisible(scrolled > 100 && !footerInView && !avisoCookieAberto)
+                // Quem está procurando a prova no topo não precisa da barra por cima da lista.
+                const buscando = document.body.dataset.buscaDaProva === 'aberta'
+
+                setIsVisible(scrolled > 100 && !footerInView && !avisoCookieAberto && !buscando)
                 raf = null
             })
         }
 
         window.addEventListener('scroll', handleScroll, { passive: true })
         window.addEventListener('rendipro:cookie-aceito', handleScroll)
+        window.addEventListener('rendipro:busca-da-prova', handleScroll)
         handleScroll() // initial check
 
         return () => {
             window.removeEventListener('scroll', handleScroll)
             window.removeEventListener('rendipro:cookie-aceito', handleScroll)
+            window.removeEventListener('rendipro:busca-da-prova', handleScroll)
             if (raf) cancelAnimationFrame(raf)
         }
     }, [])

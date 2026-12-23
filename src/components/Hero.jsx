@@ -1,10 +1,10 @@
-import { ArrowRight } from 'lucide-react'
+import { useState } from 'react'
 import { useInfluencer } from '../contexts/InfluencerContext'
-import { trackRegisterCta } from '../lib/tracking'
 import { useSectionView } from '../lib/useSectionView'
 import { obterOfertaLanding } from '../data/oferta-landing'
 import { ehBlackFriday } from '../data/black-friday'
 import { Notebook, Celular } from './Aparelhos'
+import { BuscaDaProva } from './BuscaDaProva'
 
 // Capturas de 18/11/2026 na conta de vitrine TJ-SP (conta de teste, uso registrado pela tela
 // do app). As três são do MESMO dia: 2 de 4 sessões feitas hoje nos dois aparelhos.
@@ -30,28 +30,33 @@ const TELAS_HERO = {
 }
 
 export function Hero() {
-    const { influencerData, applyDiscount, getCheckoutUrl } = useInfluencer()
+    const { influencerData, applyDiscount } = useInfluencer()
     const oferta = obterOfertaLanding(influencerData, applyDiscount)
     const sectionRef = useSectionView('hero')
     // 24/11/2026 (hormozi, ok do fundador): na Black Friday a 1ª tela do celular mostra o preço no Pix inteiro,
     // acima do botão e do aviso de cookies (provado em 390x844 e 360x740). Sem a BF, o topo é o de sempre.
     const naBlackFriday = ehBlackFriday(influencerData)
+    // No celular, enquanto a pessoa procura ou já achou, o topo dá lugar à resposta.
+    const [modo, setModo] = useState(null)
 
     return (
         <section ref={sectionRef} className="relative overflow-hidden py-7 md:py-20">
             <div className="pointer-events-none absolute right-0 top-0 -z-10 h-[600px] w-[600px] rounded-full bg-primary-500/10 blur-[140px]" />
-            <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[1fr_1.12fr] lg:px-8">
+            <div className="container mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[1fr_1.12fr] lg:px-8">
                 <div>
-                    <p className="inline-flex rounded-full border border-primary-500/30 bg-primary-500/10 px-3.5 py-1.5 text-body-sm font-semibold text-primary-300">
-                        Para concurso · qualquer edital vira plano
-                    </p>
-                    <h1 className="mt-5 text-balance text-[33px] font-extrabold leading-[1.08] tracking-tight text-white md:text-[48px]">
-                        Você estuda com o seu material.{' '}
-                        <span className="text-primary-400">O RendiPro organiza o resto.</span>
-                    </h1>
-                    <p className="mt-4 text-body-lg leading-relaxed text-white/70 md:text-[20px]">
-                        Todo dia você abre e já sabe o que estudar e o que revisar.
-                    </p>
+                    <div className={modo ? 'max-md:hidden' : ''}>
+                        <p className="inline-flex rounded-full border border-primary-500/30 bg-primary-500/10 px-3.5 py-1.5 text-body-sm font-semibold text-primary-300">
+                            Para concurso · veja se a sua prova já está aqui
+                        </p>
+                        <h1 className="mt-4 text-balance text-[33px] font-extrabold leading-[1.08] tracking-tight text-white md:text-[46px]">
+                            Você estuda com o seu material.{' '}
+                            <span className="text-primary-400">O RendiPro organiza o resto.</span>
+                        </h1>
+                        <p className="mb-5 mt-3 text-body-lg leading-relaxed text-white/70 md:text-[19px]">
+                            Todo dia você abre e já sabe o que estudar e o que revisar.
+                        </p>
+                    </div>
+                    <BuscaDaProva aoMudarModo={setModo} />
                     {naBlackFriday && (
                         <div className="mt-5">
                             <p className="text-body text-white/70">
@@ -66,40 +71,24 @@ export function Hero() {
                             </p>
                         </div>
                     )}
-                    <a
-                        href={getCheckoutUrl(
-                            'https://app.rendipro.com.br/register?plano=starter-anual&utm_content=hero',
-                        )}
-                        onClick={() =>
-                            trackRegisterCta({
-                                buttonText: 'Montar meu plano',
-                                location: 'hero',
-                                plan: 'starter-anual',
-                            })
-                        }
-                        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary-500 px-6 py-4 text-body-lg font-extrabold text-surface-950 shadow-glow-primary transition hover:bg-primary-400 md:w-auto"
-                    >
-                        Montar meu plano <ArrowRight size={18} />
-                    </a>
-                    <p className="mt-3 text-body-sm text-white/55">
-                        {oferta.textoHero}
-                        {oferta.textoHeroDestaque && (
-                            <strong className="font-bold text-white"> {oferta.textoHeroDestaque}</strong>
-                        )}
-                    </p>
-                    {!naBlackFriday && (
+                    {naBlackFriday ? (
+                        <p className="mt-3 text-body-sm text-white/55">
+                            {oferta.textoHero}
+                            {oferta.textoHeroDestaque && (
+                                <strong className="font-bold text-white"> {oferta.textoHeroDestaque}</strong>
+                            )}
+                        </p>
+                    ) : (
                         <div className="mt-5 border-t border-white/10 pt-5 text-body-sm leading-relaxed text-white/70">
-                            <p>
-                                <strong className="font-semibold text-white">
-                                    A partir de {oferta.precoMensal} por mês
-                                </strong>{' '}
-                                no plano anual de 12 meses.
+                            <p className="font-bold text-white">{oferta.textoHeroDestaque}</p>
+                            <p className="mt-1.5">
+                                A partir de <strong className="font-semibold text-white">{oferta.precoMensal} por mês</strong>{' '}
+                                no plano anual de 12 meses. {oferta.textoHeroRodape}
                             </p>
-                            <p className="mt-1 font-semibold text-white/85">{oferta.textoHeroRodape}</p>
                         </div>
                     )}
                 </div>
-                <div className="relative mx-auto w-full max-w-[420px] md:max-w-none">
+                <div className={`relative mx-auto w-full max-w-[420px] md:max-w-none ${modo === 'buscando' ? 'max-md:hidden' : ''}`}>
                     {/* Computador: notebook com a Semana + celular com o Início + cartão "Amanhã".
                         Imagens lazy de propósito: no celular este bloco fica escondido e não
                         baixa nada; no computador ele está na tela e carrega na hora. */}
