@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Search, X } from 'lucide-react'
 import { useInfluencer } from '../contexts/InfluencerContext'
+import { separarNomeEdital } from '../lib/busca/editalNome'
 import { trackProvaBuscada, trackRegisterCta } from '../lib/tracking'
 
 /**
@@ -135,7 +136,7 @@ export function BuscaDaProva({ aoMudarModo }) {
 
     if (provaEscolhida) {
         const p = provaEscolhida
-        const orgao = p.cargo ? p.nome.replace(`: ${p.cargo}`, '') : null
+        const { orgao, cargo } = separarNomeEdital(p)
         const dias = p.data_prova ? diasAte(p.data_prova, hoje) : null
         const inscricao = fraseDaInscricao(p, hoje)
         return (
@@ -144,8 +145,8 @@ export function BuscaDaProva({ aoMudarModo }) {
                 <div className="mt-3 flex items-center gap-3.5">
                     {p.data_prova && <Folhinha data={p.data_prova} />}
                     <div className="min-w-0">
-                        <strong className="block text-body-lg leading-snug text-white">{p.cargo ?? p.nome}</strong>
-                        <span className="mt-0.5 block text-body-sm text-white/70">{[orgao, p.banca].filter(Boolean).join(' · ')}</span>
+                        <strong className="block text-body-lg leading-snug text-white">{cargo ?? orgao}</strong>
+                        <span className="mt-0.5 block text-body-sm text-white/70">{[cargo && orgao, p.banca].filter(Boolean).join(' · ')}</span>
                     </div>
                 </div>
                 <ul className="mt-4 space-y-2.5 text-body-sm text-white/80">
