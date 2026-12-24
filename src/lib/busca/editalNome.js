@@ -44,9 +44,12 @@ export function separarNomeEdital(edital) {
     if (separador !== -1) {
         const orgao = nome.slice(0, separador).trim();
         const cargoNoNome = nome.slice(separador + 2).trim();
-        if (orgao && cargoNoNome.localeCompare(cargo, 'pt-BR', { sensitivity: 'accent' }) === 0) {
-            return { orgao, cargo };
-        }
+        const igual = (a) => cargoNoNome.localeCompare(a, 'pt-BR', { sensitivity: 'accent' }) === 0;
+        if (orgao && igual(cargo)) return { orgao, cargo };
+        // "Oficial (...) (edital de 2026)" no cargo e sem o ano no nome (PMERJ): sem
+        // isto o nome inteiro virava órgão, e o cargo aparecia duas vezes na lista.
+        const semOAno = cargo.replace(/\s*\(edital de \d{4}\)$/i, '');
+        if (orgao && igual(semOAno)) return { orgao, cargo: semOAno };
     }
 
     return { orgao: nome, cargo };
