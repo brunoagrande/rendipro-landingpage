@@ -58,27 +58,31 @@ const UF_POR_NOME = [
  * catálogo (CBMAL, CBMPE: nome só com a sigla e `instituicao` vazia), e o
  * aluno, que vinha de anúncio, saiu sem plano. Vale só para as palavras ANTES
  * dos dois-pontos do nome ("PCMA: ..."), que é onde a sigla do órgão mora.
+ *
+ * ⚠ ESCREVA COM ACENTO: o `orgaoPorExtenso` mostra este texto na tela, e a
+ * busca tira o acento sozinha. Escrito sem acento, a página do edital mostrou
+ * "Polícia Rodoviaria Federal" e "Academia da Forca Aérea" (30/12/2026).
  */
 const SIGLAS_DO_ORGAO = [
-    [/^pc[a-z]{0,2}$/, 'policia civil'],
-    [/^pm[a-z]{0,3}$/, 'policia militar'],
+    [/^pc[a-z]{0,2}$/, 'polícia civil'],
+    [/^pm[a-z]{0,3}$/, 'polícia militar'],
     [/^cbm[a-z]{0,3}$/, 'corpo de bombeiros militar'],
-    [/^tj$/, 'tribunal de justica'],
+    [/^tj$/, 'tribunal de justiça'],
     [/^trt$/, 'tribunal regional do trabalho'],
     [/^trf$/, 'tribunal regional federal'],
     [/^tre$/, 'tribunal regional eleitoral'],
     [/^tce$/, 'tribunal de contas'],
-    [/^dpe$/, 'defensoria publica'],
-    [/^mp[a-z]{0,2}$/, 'ministerio publico'],
-    [/^sefaz$/, 'secretaria da fazenda receita'],
-    [/^prf$/, 'policia rodoviaria federal'],
-    [/^pf$/, 'policia federal'],
+    [/^dpe$/, 'defensoria pública'],
+    [/^mp[a-z]{0,2}$/, 'ministério público'],
+    [/^sefaz$/, 'secretaria da fazenda'],
+    [/^prf$/, 'polícia rodoviária federal'],
+    [/^pf$/, 'polícia federal'],
     [/^gcm$/, 'guarda civil municipal'],
-    [/^detran$/, 'departamento de transito'],
+    [/^detran$/, 'departamento de trânsito'],
     [/^inss$/, 'instituto nacional do seguro social'],
-    [/^agu$/, 'advocacia geral da uniao'],
+    [/^agu$/, 'advocacia geral da união'],
     [/^bndes$/, 'banco nacional de desenvolvimento'],
-    [/^afa$/, 'academia da forca aerea'],
+    [/^afa$/, 'academia da força aérea'],
 ];
 
 /**
@@ -96,6 +100,7 @@ const APELIDOS_DO_ORGAO = [
     [/^penal$/, 'agente penitenciario'],
     [/^brigada$/, 'policia militar'],
     [/^inss$/, 'previdencia'],
+    [/^sefaz$/, 'receita'],
 ];
 
 /**
@@ -210,6 +215,7 @@ export function filtrarProvas(provas, termo = '', uf = '') {
 }
 
 import { separarNomeEdital } from './editalNome';
+import { formatISOtoBR } from './dateUtils';
 
 /**
  * A chave identifica o concurso, que pode ter vários cargos no catálogo.
@@ -225,6 +231,17 @@ export function chaveDoConcurso(prova) {
     const { orgao } = separarNomeEdital(prova);
     const uf = String(prova?.uf ?? '').trim().toUpperCase();
     return `${orgao}|${uf}|${String(prova?.data_prova ?? '').slice(0, 10)}`;
+}
+
+/**
+ * A data da prova em palavras. Prova que já foi diz que já foi: "prova em
+ * 26/05/2024" parecia prova marcada (28/12/2026; 160 editais no ar assim).
+ * No próprio dia da prova ela ainda vale como marcada.
+ */
+export function fraseDaDataDaProva(dataProva, hojeISO) {
+    const iso = String(dataProva ?? '').slice(0, 10);
+    if (!iso) return null;
+    return `${iso < hojeISO ? 'a prova foi em' : 'prova em'} ${formatISOtoBR(iso)}`;
 }
 
 /**
@@ -329,13 +346,6 @@ export function orgaoPorExtenso(prova) {
     for (const [padrao, nome] of SIGLAS_DO_ORGAO) {
         if (padrao.test(sigla) || partesDaSigla.some((parte) => padrao.test(parte))) {
             porExtenso = nome
-                .replace(/policia/g, 'polícia')
-                .replace(/justica/g, 'justiça')
-                .replace(/publica/g, 'pública')
-                .replace(/ministerio/g, 'ministério')
-                .replace(/transito/g, 'trânsito')
-                .replace(/uniao/g, 'união')
-                .replace(/aerea/g, 'aérea')
                 .split(' ')
                 .map((palavra) => ['da', 'de', 'do', 'dos', 'das'].includes(palavra)
                     ? palavra

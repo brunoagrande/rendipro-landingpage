@@ -46,21 +46,36 @@ async function buscar() {
     }
 }
 
-function copiarRegras() {
+const COPIADOS = [
+    ['lib/editalNome.js', 'editalNome.js'],
+    ['lib/dateUtils.js', 'dateUtils.js'],
+    ['components/plans/steps/buscaDeProvas.js', 'buscaDeProvas.js'],
+]
+
+/** Lê e confere tudo ANTES de gravar: cópia pela metade quebra o build do site. */
+function lerRegras() {
     const app = join(raiz, '../Rendipro/src')
     if (!existsSync(app)) throw new Error('não achei a pasta do app ao lado desta')
-    const aviso = (de) => `// ⚠ CÓPIA de \`Rendipro/src/${de}\`, feita por scripts/gerar-provas.mjs. Não edite aqui.\n`
+    const nomes = COPIADOS.map(([, para]) => para.replace(/\.js$/, ''))
+    return COPIADOS.map(([de, para]) => {
+        // No site os arquivos moram na mesma pasta: `../../../lib/x` vira `./x`.
+        const texto = readFileSync(join(app, de), 'utf8').replace(/\r\n/g, '\n')
+            .replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.[^'"]*)\2/g, (_, antes, aspas, caminho) => {
+                const nome = caminho.split('/').pop().replace(/\.js$/, '')
+                if (!nomes.includes(nome)) throw new Error(`${de} agora importa ${caminho}, que não é copiado para o site. Inclua o arquivo em COPIADOS`)
+                return `${antes}${aspas}./${nome}${aspas}`
+            })
+        return [para, `// ⚠ CÓPIA de \`Rendipro/src/${de}\`, feita por scripts/gerar-provas.mjs. Não edite aqui.\n${texto}`]
+    })
+}
+
+function gravarRegras(regras) {
     mkdirSync(join(raiz, 'src/lib/busca'), { recursive: true })
-    for (const [de, para] of [
-        ['lib/editalNome.js', 'editalNome.js'],
-        ['components/plans/steps/buscaDeProvas.js', 'buscaDeProvas.js'],
-    ]) {
-        const texto = readFileSync(join(app, de), 'utf8').replace(/\r\n/g, '\n').replace('../../../lib/editalNome', './editalNome')
-        writeFileSync(join(raiz, 'src/lib/busca', para), aviso(de) + texto)
-    }
+    for (const [para, texto] of regras) writeFileSync(join(raiz, 'src/lib/busca', para), texto)
 }
 
 try {
+    const regras = noBuild ? [] : lerRegras()
     const provas = (await buscar()).filter((p) => p.slug && p.nome)
     const antes = existsSync(destino) ? JSON.parse(readFileSync(destino, 'utf8')).length : 0
     // Lista que encolheu demais é leitura ruim, não catálogo novo.
@@ -68,7 +83,7 @@ try {
     // Campo vazio não viaja: a lista é baixada por quem está no celular.
     const enxutas = provas.map((p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== '')))
     writeFileSync(destino, `[\n${enxutas.map((p) => JSON.stringify(p)).join(',\n')}\n]\n`)
-    if (!noBuild) copiarRegras()
+    if (!noBuild) gravarRegras(regras)
     console.log(`✅ provas.json com ${provas.length} provas`)
 } catch (e) {
     if (!noBuild || !existsSync(destino)) {
